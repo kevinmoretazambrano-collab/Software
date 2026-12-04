@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unidad 4: Modelado de Sistemas — Simulador de Examen (UTLVTE)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1b2742;
+      --surface-3: #243354;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2e3f63;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ok-border: #16a34a;
+      --bad: #ef4444;
+      --bad-bg: rgba(239, 68, 68, 0.16);
+      --bad-border: #dc2626;
+      --gold: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13203d 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+      padding-top: 104px;
+      padding-bottom: 72px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .topbar-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: #86efac;
+    }
+
+    .pill.bad {
+      border-color: var(--bad-border);
+      background: var(--bad-bg);
+      color: #fca5a5;
+    }
+
+    .pill.acc {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+    }
+
+    .progress-wrap {
+      max-width: 1020px;
+      margin: 8px auto 0;
+      height: 7px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.25s ease;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(27, 39, 66, 0.95), rgba(19, 28, 49, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      color: #fff;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select, button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    select:hover, button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #041826;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .question-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .question-card.card-correct {
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .question-card.card-wrong {
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .q-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .q-num {
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .q-topic {
+      background: rgba(56, 189, 248, 0.13);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    .q-text {
+      margin: 0 0 15px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      line-height: 1.42;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateX(2px);
+    }
+
+    .option-key {
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 24px;
+      flex-shrink: 0;
+    }
+
+    .option-label {
+      flex: 1;
+    }
+
+    .option-btn.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: #dcfce7;
+      opacity: 1;
+    }
+
+    .option-btn.correct .option-key,
+    .option-btn.correct .badge-status {
+      color: #4ade80;
+    }
+
+    .option-btn.wrong {
+      background: var(--bad-bg);
+      border-color: var(--bad);
+      color: #fee2e2;
+      opacity: 1;
+    }
+
+    .option-btn.wrong .option-key,
+    .option-btn.wrong .badge-status {
+      color: #f87171;
+    }
+
+    .option-btn.dimmed {
+      opacity: 0.55;
+    }
+
+    .badge-status {
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+      margin-left: 8px;
+    }
+
+    .explanation {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: rgba(11, 17, 32, 0.72);
+      border-left: 4px solid var(--ok);
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      display: none;
+    }
+
+    .explanation.wrong-exp {
+      border-left-color: var(--bad);
+    }
+
+    .explanation.show {
+      display: block;
+    }
+
+    .explanation strong {
+      color: #86efac;
+    }
+
+    .explanation.wrong-exp strong {
+      color: #fca5a5;
+    }
+
+    .single-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .single-counter {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 540px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h2 {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 1.25rem;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .modal-stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .modal-stat .k {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .modal-stat .v {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding-top: 126px;
+      }
+      .option-btn {
+        flex-wrap: wrap;
+      }
+      .badge-status {
+        margin-left: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-box">
+        <span class="brand-title">Unidad 4 · Modelado de Sistemas</span>
+        <span class="brand-sub">UTLVTE — Simulador de Examen Interactivo</span>
+      </div>
+      <div class="stats">
+        <span class="pill" id="statAnswered">Respondidas: 0 / 0</span>
+        <span class="pill ok" id="statCorrect">Aciertos: 0</span>
+        <span class="pill bad" id="statWrong">Errores: 0</span>
+        <span class="pill acc" id="statAccuracy">Precisión: 0%</span>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Examen Completo — Unidad 4: Modelado de Sistemas</h1>
+      <p>48 preguntas sobre modelado de software, UML, herramientas, requisitos, modelos de contexto, diagramas de actividades, diagramas de estados, casos de uso y diagramas de clases. Al responder, se bloquea la pregunta, se resalta en verde la opción correcta y se explica por qué es correcta.</p>
+    </section>
+
+    <section class="controls">
+      <div class="control-group">
+        <label for="topicFilter">Tema:</label>
+        <select id="topicFilter">
+          <option value="ALL">Todos los temas (48)</option>
+        </select>
+
+        <label for="modeSelect">Modo:</label>
+        <select id="modeSelect">
+          <option value="all">Todas las preguntas</option>
+          <option value="single">Una por una</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <button id="shuffleBtn" type="button">Mezclar</button>
+        <button id="resetBtn" type="button">Reiniciar</button>
+        <button id="summaryBtn" class="primary" type="button">Ver resumen</button>
+      </div>
+    </section>
+
+    <section id="quizContainer"></section>
+  </main>
+
+  <div class="modal-backdrop" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Resumen de tu Práctica</h2>
+      <p id="summaryMessage" style="margin:0; color:#cbd5e1; font-size:0.95rem;"></p>
+      <div class="modal-grid">
+        <div class="modal-stat">
+          <span class="k">Respondidas</span>
+          <span class="v" id="mAnswered">0 / 48</span>
+        </div>
+        <div class="modal-stat">
+          <span class="k">Aciertos</span>
+          <span class="v" id="mCorrect" style="color:#4ade80;">0</span>
+        </div>
+        <div class="modal-stat">
+          <span class="k">Errores</span>
+          <span class="v" id="mWrong" style="color:#f87171;">0</span>
+        </div>
+        <div class="modal-stat">
+          <span class="k">Precisión</span>
+          <span class="v" id="mAccuracy" style="color:#7dd3fc;">0%</span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="closeModalBtn" class="primary" type="button">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 1,
+        topic: "Modelado de Software",
+        q: "¿Qué es el modelado de software dentro de la Ingeniería del Software?",
+        options: [
+          "La creación de modelos abstractos que representan el comportamiento y la estructura de un sistema de software",
+          "La compilación de código fuente en un archivo binario ejecutable",
+          "El diseño exclusivo de botones y colores de una página web",
+          "La compra de servidores físicos para alojar una base de datos"
+        ],
+        answer: 0,
+        explanation: "El modelado de software crea modelos abstractos para representar estructura y comportamiento, sirviendo para comprender, especificar, diseñar, implementar, probar y mantener sistemas."
+      },
+      {
+        id: 2,
+        topic: "Modelado de Software",
+        q: "¿Por qué es clave detectar errores temprano mediante modelos?",
+        options: [
+          "Porque evita realizar pruebas durante el desarrollo",
+          "Porque corregir errores en etapas tempranas resulta más económico",
+          "Porque elimina la necesidad de comunicarte con los interesados",
+          "Porque reemplaza por completo el código fuente"
+        ],
+        answer: 1,
+        explanation: "Detectar fallos o vacíos en el modelo antes de programar o desplegar reduce drásticamente el costo y el esfuerzo de corregirlos."
+      },
+      {
+        id: 3,
+        topic: "Modelado de Software",
+        q: "¿Qué aporta el modelado frente a los requisitos redactados únicamente en lenguaje natural?",
+        options: [
+          "Reduce la ambigüedad mediante representaciones más precisas y verificables",
+          "Impide hacer cambios futuros en el sistema",
+          "Sustituye cualquier revisión con usuarios o clientes",
+          "Limita el análisis a una sola vista sin relaciones"
+        ],
+        answer: 0,
+        explanation: "El lenguaje natural puede interpretarse de distintas formas; los modelos ayudan a aclarar qué hace el sistema y cómo interactúan sus partes."
+      },
+      {
+        id: 4,
+        topic: "Modelado de Software",
+        q: "¿Cuál de las siguientes afirmaciones corresponde a la importancia del modelado en el desarrollo de software?",
+        options: [
+          "Actúa como documentación viva del sistema y apoya la comunicación entre stakeholders, generación de código, pruebas y mantenimiento",
+          "Solo se utiliza al final del proyecto para archivar documentos en papel",
+          "Solo sirve para diseñadores gráficos y no para desarrolladores ni testers",
+          "Obliga a escribir todo el sistema en un único lenguaje de programación"
+        ],
+        answer: 0,
+        explanation: "Los modelos facilitan la comunicación entre clientes, analistas, desarrolladores y testers, apoyan el mantenimiento y sirven como documentación viva a lo largo del ciclo de vida."
+      },
+      {
+        id: 5,
+        topic: "UML · Fundamentos",
+        q: "¿Qué significa UML y qué organización lo mantiene?",
+        options: [
+          "Unified Modeling Language; mantenido por el Object Management Group (OMG)",
+          "Universal Machine Logic; mantenido por el W3C",
+          "Unified Module Linker; mantenido por el IEEE",
+          "User Modeling Language; mantenido por la ISO"
+        ],
+        answer: 0,
+        explanation: "UML es el Unified Modeling Language, un lenguaje visual estandarizado para especificar, visualizar, construir y documentar artefactos de software, mantenido por el OMG."
+      },
+      {
+        id: 6,
+        topic: "UML · Fundamentos",
+        q: "¿Quiénes son los creadores originales de UML conocidos como los «tres amigos»?",
+        options: [
+          "Grady Booch, Ivar Jacobson y James Rumbaugh",
+          "Ken Thompson, Dennis Ritchie y Brian Kernighan",
+          "Erich Gamma, Richard Helm y Ralph Johnson",
+          "Linus Torvalds, Guido van Rossum y Bjarne Stroustrup"
+        ],
+        answer: 0,
+        explanation: "Grady Booch, Ivar Jacobson y James Rumbaugh desarrollaron y unificaron los métodos orientados a objetos que dieron origen a UML."
+      },
+      {
+        id: 7,
+        topic: "UML · Fundamentos",
+        q: "¿UML es una metodología o proceso de desarrollo?",
+        options: [
+          "No; es un lenguaje de modelado visual estandarizado que puede emplearse con distintos procesos (como RUP, Scrum o XP)",
+          "Sí; es una metodología rígida en cascada de cuatro fases",
+          "Sí; es un framework de pruebas automatizadas",
+          "No; es un gestor de bases de datos relacionales"
+        ],
+        answer: 0,
+        explanation: "UML no es un método ni una metodología: provee una notación gráfica común compatible con diversos procesos de desarrollo."
+      },
+      {
+        id: 8,
+        topic: "UML · Objetivos y Características",
+        q: "¿Qué significa que UML sea independiente del lenguaje de programación y de la plataforma?",
+        options: [
+          "Que los modelos no están atados a un lenguaje concreto (como Java, C# o Python) ni a una plataforma específica",
+          "Que solo puede usarse en aplicaciones de escritorio en Windows",
+          "Que no admite ingeniería directa ni inversa",
+          "Que requiere escribir código SQL para cada diagrama"
+        ],
+        answer: 0,
+        explanation: "UML define una notación explícita e independiente de lenguajes y plataformas, permitiendo modelar conceptos de alto nivel y soportar ingeniería directa e inversa."
+      },
+      {
+        id: 9,
+        topic: "UML · Objetivos y Características",
+        q: "¿Cómo se extiende UML para adaptarse a dominios específicos?",
+        options: [
+          "Mediante perfiles (profiles) y estereotipos",
+          "Modificando el sistema de archivos del sistema operativo",
+          "Eliminando los diagramas estructurales",
+          "Cambiando los nombres de las tablas en producción"
+        ],
+        answer: 0,
+        explanation: "Una característica clave de UML es su extensibilidad mediante perfiles (profiles) y estereotipos para adaptarse a dominios particulares."
+      },
+      {
+        id: 10,
+        topic: "Herramientas UML",
+        q: "¿Qué herramienta UML se basa en texto para generar el diagrama y resulta ideal para versionado en Git y documentación as-code?",
+        options: [
+          "PlantUML",
+          "Paint",
+          "Calculadora",
+          "Bloc de notas sin complementos"
+        ],
+        answer: 0,
+        explanation: "PlantUML permite describir diagramas mediante un lenguaje de texto sencillo, facilitando el control de versiones en Git y la automatización."
+      },
+      {
+        id: 11,
+        topic: "Herramientas UML",
+        q: "¿Cuál de las siguientes herramientas es una plataforma colaborativa en la nube con plantillas UML y colaboración en tiempo real?",
+        options: [
+          "Lucidchart",
+          "Compilador GCC",
+          "Terminal Bash",
+          "Visor de PDF"
+        ],
+        answer: 0,
+        explanation: "Lucidchart es una plataforma en la nube con plantillas UML, integración ofimática y colaboración en tiempo real."
+      },
+      {
+        id: 12,
+        topic: "Herramientas UML",
+        q: "¿Qué herramienta mencionada es gratuita, basada en web (y también en escritorio), con integraciones como Google Drive, Confluence y GitHub?",
+        options: [
+          "Draw.io / diagrams.net",
+          "Photoshop",
+          "Audacity",
+          "Premiere"
+        ],
+        answer: 0,
+        explanation: "Draw.io (diagrams.net) es una herramienta gratuita y flexible, ideal para diagramas rápidos con integraciones en la nube y repositorios."
+      },
+      {
+        id: 13,
+        topic: "Herramientas UML",
+        q: "¿Qué se destaca sobre StarUML y Visual Paradigm en el material?",
+        options: [
+          "StarUML es una herramienta de escritorio multiplataforma con soporte UML 2 y generación de código; Visual Paradigm es una suite completa con modelado, colaboración, ingeniería de código y gestión de requisitos",
+          "Ambas son editores de video que no admiten diagramas UML",
+          "Ambas funcionan únicamente en dispositivos móviles sin teclado",
+          "Ninguna permite generar o trabajar con modelos UML"
+        ],
+        answer: 0,
+        explanation: "El documento destaca StarUML por su soporte UML 2 y generación de código en escritorio, y Visual Paradigm como suite integral de modelado, ingeniería de código y requisitos."
+      },
+      {
+        id: 14,
+        topic: "Requisitos y Modelos UML",
+        q: "¿Qué modelos UML derivan directamente de los requisitos funcionales y definen el alcance?",
+        options: [
+          "Los casos de uso",
+          "Los diagramas de cables de red",
+          "Los respaldos de disco duro",
+          "Los manuales de instalación física"
+        ],
+        answer: 0,
+        explanation: "Los casos de uso se derivan directamente de los requisitos funcionales y ayudan a delimitar qué hará el sistema y su alcance."
+      },
+      {
+        id: 15,
+        topic: "Requisitos y Modelos UML",
+        q: "¿Qué modelo UML materializa las entidades y relaciones del dominio descritas en los requisitos?",
+        options: [
+          "El diagrama de clases",
+          "El cronograma de vacaciones",
+          "El diagrama de flujo eléctrico",
+          "El inventario de hardware"
+        ],
+        answer: 0,
+        explanation: "El diagrama de clases representa las clases del dominio, sus atributos, funciones y relaciones descritas en los requisitos."
+      },
+      {
+        id: 16,
+        topic: "Requisitos y Modelos UML",
+        q: "¿Cómo se relacionan los diagramas de secuencia/interacción y la trazabilidad con los requisitos?",
+        options: [
+          "Los diagramas de secuencia/interacción validan que las colaboraciones entre objetos cumplen los escenarios de uso, y la trazabilidad requisitos ↔ modelos verifica cobertura y gestiona cambios",
+          "No tienen relación con los requisitos del sistema",
+          "Solo sirven para contar el número de pantallas",
+          "Reemplazan la necesidad de validar escenarios de uso"
+        ],
+        answer: 0,
+        explanation: "Los diagramas de interacción validan las colaboraciones entre objetos frente a los escenarios, mientras la trazabilidad entre requisitos y modelos controla cobertura y cambios."
+      },
+      {
+        id: 17,
+        topic: "Modelos de Contexto",
+        q: "¿Qué es un modelo de contexto y qué permite decidir en una primera etapa de especificación?",
+        options: [
+          "Una herramienta de alto nivel que delimita las fronteras y el alcance del sistema y muestra cómo interactúa con entidades externas",
+          "Un diagrama que muestra la implementación interna de cada algoritmo en C++",
+          "Un documento que define la contraseña de la base de datos",
+          "Un gráfico de consumo eléctrico del servidor"
+        ],
+        answer: 0,
+        explanation: "El modelo de contexto muestra de forma simple y clara qué está dentro y fuera de los límites del sistema y cómo interactúa con su entorno."
+      },
+      {
+        id: 18,
+        topic: "Modelos de Contexto",
+        q: "¿Cuáles son los tres elementos principales de un diagrama de contexto?",
+        options: [
+          "Sistema central, entidades externas y flujos de datos",
+          "Clases, atributos y operaciones",
+          "Nodo inicial, tenedor (fork) y unión (join)",
+          "Tablas, columnas y claves foráneas"
+        ],
+        answer: 0,
+        explanation: "Un modelo de contexto se estructura con el sistema central, las entidades externas (personas, sistemas o bases de datos) y los flujos de datos que los conectan."
+      },
+      {
+        id: 19,
+        topic: "Modelos de Contexto",
+        q: "¿Qué ventaja principal aporta un modelo de contexto a los interesados del proyecto?",
+        options: [
+          "Claridad en el alcance, comunicación efectiva de alto nivel y apoyo para definir entradas, salidas y requerimientos",
+          "Generación automática de toda la interfaz gráfica móvil",
+          "Eliminación de las entidades externas del entorno",
+          "Ejecución de pruebas unitarias sin código"
+        ],
+        answer: 0,
+        explanation: "Al delimitar fronteras y mostrar entradas y salidas clave, facilita la comunicación con los interesados y ayuda a definir requerimientos."
+      },
+      {
+        id: 20,
+        topic: "Diagrama de Actividades",
+        q: "¿Qué muestra un diagrama de actividad UML?",
+        options: [
+          "El comportamiento dinámico a través del flujo de control entre acciones, incluyendo flujos concurrentes",
+          "Únicamente la estructura estática de carpetas",
+          "El diseño visual de formularios HTML",
+          "La jerarquía de permisos de archivos"
+        ],
+        answer: 0,
+        explanation: "El diagrama de actividad representa el comportamiento dinámico mediante el flujo de control entre acciones y soporta flujos concurrentes."
+      },
+      {
+        id: 21,
+        topic: "Diagrama de Actividades",
+        q: "¿Cómo se representa un nodo acción en un diagrama de actividad?",
+        options: [
+          "Mediante un rectángulo redondeado que corresponde a una tarea o acción",
+          "Mediante un punto negro sólido",
+          "Mediante un triángulo blanco con guardias",
+          "Mediante una línea discontinua"
+        ],
+        answer: 0,
+        explanation: "Cada nodo acción se representa como un rectángulo con esquinas redondeadas conectado por flechas de flujo de control."
+      },
+      {
+        id: 22,
+        topic: "Diagrama de Actividades",
+        q: "¿Cómo se representan el nodo inicial y el nodo final en un diagrama de actividad?",
+        options: [
+          "Nodo inicial: punto negro sólido; nodo final: punto negro rodeado por un círculo",
+          "Nodo inicial: rombo blanco; nodo final: rectángulo redondeado",
+          "Nodo inicial: barra horizontal negra; nodo final: flecha punteada",
+          "Ambos se dibujan como un triángulo blanco"
+        ],
+        answer: 0,
+        explanation: "El punto negro sólido marca el inicio del flujo y el punto negro rodeado por un círculo marca el nodo final."
+      },
+      {
+        id: 23,
+        topic: "Diagrama de Actividades",
+        q: "¿Qué representan el tenedor (fork) y la unión (join) en un diagrama de actividad?",
+        options: [
+          "Fork separa el flujo en actividades concurrentes y join sincroniza flujos concurrentes; ambos se dibujan como barras negras horizontales",
+          "Fork borra un flujo y join crea una clase abstracta",
+          "Fork es una condición booleana y join es un actor externo",
+          "Ambos representan el fin del diagrama"
+        ],
+        answer: 0,
+        explanation: "El fork divide el control en ramas concurrentes (una entrada y varias salidas) y el join sincroniza ramas concurrentes (varias entradas y una salida) usando barras negras horizontales."
+      },
+      {
+        id: 24,
+        topic: "Diagrama de Actividades",
+        q: "¿Cómo se representa un nodo de decisión y cómo se etiquetan sus flechas salientes?",
+        options: [
+          "Como un triángulo blanco (o rombo de decisión en diagramas) con flechas salientes etiquetadas con una guardia (condición, p. ej. entre corchetes)",
+          "Como un círculo negro con etiquetas numéricas aleatorias",
+          "Como una barra horizontal negra sin etiquetas",
+          "Como un rectángulo con atributos privados (-)"
+        ],
+        answer: 0,
+        explanation: "Un nodo de decisión bifurca el flujo según condiciones y cada rama saliente lleva una guardia que indica cuándo se sigue esa trayectoria."
+      },
+      {
+        id: 25,
+        topic: "Diagrama de Estados",
+        q: "¿Qué modela un diagrama de estado UML?",
+        options: [
+          "Los estados de un objeto, las acciones asociadas y las transiciones entre estados en respuesta a eventos",
+          "La distribución física de servidores en la nube",
+          "El presupuesto financiero de un departamento",
+          "El diseño de logotipos corporativos"
+        ],
+        answer: 0,
+        explanation: "El diagrama de estado modela el ciclo de vida y el comportamiento de un objeto según su estado actual, los eventos y las condiciones."
+      },
+      {
+        id: 26,
+        topic: "Diagrama de Estados",
+        q: "¿Cómo se representa un estado y qué es una transición en un diagrama de estado?",
+        options: [
+          "Un estado se representa como un rectángulo con esquinas redondeadas; una transición es una flecha que indica el cambio de un estado a otro ante un evento",
+          "Un estado es una flecha punteada y una transición es un actor",
+          "Un estado es un triángulo blanco y una transición es una barra negra",
+          "Un estado es un atributo privado y una transición es una herencia"
+        ],
+        answer: 0,
+        explanation: "Los estados se dibujan con esquinas redondeadas y las transiciones muestran el paso de un estado a otro cuando ocurre un evento y se cumplen condiciones."
+      },
+      {
+        id: 27,
+        topic: "Diagrama de Estados",
+        q: "¿Qué son las condiciones en un diagrama de estado y qué es una acción durante una transición?",
+        options: [
+          "Las condiciones son expresiones booleanas que determinan si una transición puede ocurrir; las acciones son actividades ejecutadas durante la transición",
+          "Las condiciones son los nombres de los usuarios y las acciones son las tablas de la base de datos",
+          "Las condiciones son siempre errores del sistema y las acciones son bucles infinitos",
+          "No existen condiciones ni acciones en los diagramas de estado"
+        ],
+        answer: 0,
+        explanation: "Las condiciones (guardias booleanas) controlan si procede una transición, mientras los eventos la disparan y las acciones se realizan durante el cambio."
+      },
+      {
+        id: 28,
+        topic: "Casos de Uso",
+        q: "¿Qué es un caso de uso y cómo se representa gráficamente en su forma más simple?",
+        options: [
+          "Representa un escenario o tarea discreta de interacción externa con el sistema; se dibuja como una elipse y los actores como figuras humanas",
+          "Representa una base de datos completa; se dibuja como un cilindro",
+          "Representa una variable booleana; se dibuja como un rombo negro",
+          "Representa una clase abstracta; se dibuja en cursiva"
+        ],
+        answer: 0,
+        explanation: "Un caso de uso describe una interacción discreta que aporta un resultado al usuario o actor, representada como una elipse."
+      },
+      {
+        id: 29,
+        topic: "Casos de Uso",
+        q: "¿Qué agentes pueden jugar el rol de actor y cuál es la diferencia entre actor primario y secundario?",
+        options: [
+          "Personas, dispositivos u otros sistemas; el actor primario busca el objetivo esencial del caso de uso y el secundario interactúa sin que el objetivo sea esencial para él",
+          "Solo personas; no existen actores secundarios",
+          "Solo bases de datos; el secundario siempre inicia el caso de uso",
+          "El actor primario es un error del sistema y el secundario es un atributo"
+        ],
+        answer: 0,
+        explanation: "Los actores pueden ser personas, dispositivos u otros sistemas; los primarios persiguen el objetivo central y los secundarios participan sin que ese objetivo sea esencial para ellos."
+      },
+      {
+        id: 30,
+        topic: "Casos de Uso · Relaciones",
+        q: "¿Qué significa la relación <<include>> entre casos de uso?",
+        options: [
+          "Que un caso de uso base incorpora explícitamente el comportamiento de otro caso de uso incluido (por ejemplo, autenticar, validar o comprobar)",
+          "Que un caso de uso añade un paso opcional en un punto de extensión",
+          "Que dos clases heredan atributos",
+          "Que el sistema cancela la operación"
+        ],
+        answer: 0,
+        explanation: "La inclusión (<<include>>) hace que el caso base incorpore explícitamente una subfunción o comportamiento compartido."
+      },
+      {
+        id: 31,
+        topic: "Casos de Uso · Relaciones",
+        q: "¿Cómo se representan gráficamente las relaciones <<include>> y <<extend>>?",
+        options: [
+          "Ambas mediante una flecha discontinua con el estereotipo correspondiente (<<include>> o <<extend>>)",
+          "Con un rombo negro relleno y un rombo blanco",
+          "Con un triángulo blanco sin relleno",
+          "Con una línea doble continua sin estereotipo"
+        ],
+        answer: 0,
+        explanation: "Tanto la relación de inclusión como la de extensión se representan con una flecha discontinua y su estereotipo (<<include>> o <<extend>>)."
+      },
+      {
+        id: 32,
+        topic: "Casos de Uso · Relaciones",
+        q: "¿Qué modela la relación <<extend>> y qué son los puntos de extensión?",
+        options: [
+          "Comportamiento opcional o condicional que se inserta en puntos concretos previstos (puntos de extensión) del caso base sin formar parte del flujo principal obligatorio",
+          "Una relación de herencia entre subclases y superclases",
+          "Una multiplicidad de uno a muchos (1..*)",
+          "La conexión entre dos servidores físicos"
+        ],
+        answer: 0,
+        explanation: "<<extend>> permite insertar subflujos opcionales o condicionales en puntos de extensión definidos del caso de uso base."
+      },
+      {
+        id: 33,
+        topic: "Casos de Uso · Relaciones",
+        q: "¿Por qué el documento recomienda no abusar de <<include>> ni de <<extend>>?",
+        options: [
+          "Porque el abuso de <<include>> puede caer en una descomposición funcional excesiva y el abuso de <<extend>> genera confusión",
+          "Porque UML solo permite usar una relación por diagrama",
+          "Porque impiden mostrar actores en el diagrama",
+          "Porque son exclusivos de bases de datos NoSQL"
+        ],
+        answer: 0,
+        explanation: "Se recomienda usar <<include>> y <<extend>> con moderación para mantener los casos de uso claros y evitar descomposiciones artificiales o confusas."
+      },
+      {
+        id: 34,
+        topic: "Diagrama de Clases",
+        q: "¿Cuáles son los tres elementos que componen una clase en un diagrama de clases UML?",
+        options: [
+          "Nombre de la clase, atributos y funciones (operaciones)",
+          "Actor primario, caso de uso y punto de extensión",
+          "Nodo inicial, transición y guardia",
+          "Sistema central, entidad externa y flujo de datos"
+        ],
+        answer: 0,
+        explanation: "Una clase se representa en tres zonas separadas por líneas horizontales: nombre de la clase, atributos y funciones."
+      },
+      {
+        id: 35,
+        topic: "Diagrama de Clases",
+        q: "¿Cómo se representa en el compartimento del nombre que una clase es abstracta?",
+        options: [
+          "Escribiendo el nombre de la clase en cursiva",
+          "Escribiéndolo en mayúsculas con un signo menos (-)",
+          "Dibujando un rombo negro debajo",
+          "Rodeándolo con una flecha discontinua"
+        ],
+        answer: 0,
+        explanation: "En la notación de clases UML, el nombre de una clase abstracta se escribe en cursiva."
+      },
+      {
+        id: 36,
+        topic: "Diagrama de Clases",
+        q: "¿Cuál es el formato formal de un atributo y de una función en una clase UML?",
+        options: [
+          "Atributo: visibilidad nombre_atributo : tipo = valor-inicial { propiedades }; Función: visibilidad nombre_funcion {parámetros} : tipo-devuelto {propiedades}",
+          "Atributo y función: solo un número entero sin nombre",
+          "Atributo: <<include>> nombre; Función: <<extend>> nombre",
+          "No existe notación para atributos ni funciones"
+        ],
+        answer: 0,
+        explanation: "El material muestra la notación formal con visibilidad, nombre, tipo/parámetros, valor inicial o tipo devuelto y propiedades, aunque suele simplificarse."
+      },
+      {
+        id: 37,
+        topic: "Diagrama de Clases · Visibilidad",
+        q: "¿Qué indica la visibilidad pública (+) en un atributo o función?",
+        options: [
+          "Que se puede acceder al atributo o función desde cualquier lugar de la aplicación",
+          "Que solo se puede acceder desde la misma clase",
+          "Que solo se puede acceder desde clases derivadas",
+          "Que el método es privado y estático"
+        ],
+        answer: 0,
+        explanation: "El símbolo (+) representa visibilidad pública, permitiendo el acceso desde fuera de la clase."
+      },
+      {
+        id: 38,
+        topic: "Diagrama de Clases · Visibilidad",
+        q: "¿Qué indica la visibilidad privada (-) en un atributo o función?",
+        options: [
+          "Que se puede acceder únicamente desde la misma clase",
+          "Que se puede acceder desde cualquier clase o módulo",
+          "Que es una relación de agregación",
+          "Que el atributo se hereda obligatoriamente como público"
+        ],
+        answer: 0,
+        explanation: "El símbolo (-) indica visibilidad privada, restringiendo el acceso directo a la propia clase."
+      },
+      {
+        id: 39,
+        topic: "Diagrama de Clases · Visibilidad",
+        q: "¿Qué indica la visibilidad protegida (#) en un atributo o función?",
+        options: [
+          "Que se puede acceder únicamente desde la misma clase o desde las clases que hereden de ella (clases derivadas)",
+          "Que nadie puede acceder ni siquiera dentro de la clase",
+          "Que es un comentario externo",
+          "Que representa una multiplicidad 1..*"
+        ],
+        answer: 0,
+        explanation: "El símbolo (#) representa visibilidad protegida, accesible en la propia clase y en sus subclases."
+      },
+      {
+        id: 40,
+        topic: "Diagrama de Clases · Multiplicidad",
+        q: "¿Qué es la multiplicidad y qué simboliza n o * en una relación?",
+        options: [
+          "El número o rango de elementos de una clase que participan en una relación; n o * indica un número cualquiera (muchos)",
+          "El tamaño de fuente del diagrama; n o * indica negrita",
+          "El tiempo de ejecución en milisegundos",
+          "El tipo de retorno de una función"
+        ],
+        answer: 0,
+        explanation: "La multiplicidad indica cuántos elementos participan en una relación (como 1-1, 1-1..*, 1-0..*), usando n o * para denotar muchos."
+      },
+      {
+        id: 41,
+        topic: "Diagrama de Clases · Relaciones",
+        q: "¿Qué es una asociación y cómo se representa en un diagrama de clases?",
+        options: [
+          "Un vínculo entre clases que indica relación o dependencia semántica; se representa con una línea continua",
+          "Una flecha discontinua con <<include>>",
+          "Un triángulo blanco sin relleno",
+          "Un rombo negro relleno"
+        ],
+        answer: 0,
+        explanation: "La asociación es la relación más común, muestra un vínculo entre clases (por ejemplo, 'Una mascota pertenece a una persona') y se dibuja con una línea continua."
+      },
+      {
+        id: 42,
+        topic: "Diagrama de Clases · Relaciones",
+        q: "¿Qué es la agregación y cómo se representa?",
+        options: [
+          "Una relación jerárquica 'todo-parte' donde las partes tienen existencia propia o pueden compartirse; se representa con un rombo blanco en el lado del contenedor",
+          "Una relación donde las partes desaparecen si desaparece el todo; se dibuja con rombo negro",
+          "Una relación de herencia 'es un'",
+          "Una transición por evento"
+        ],
+        answer: 0,
+        explanation: "En la agregación (rombo blanco en el todo), el componente puede existir por sí mismo o formar parte de otros objetos (como tablas o tornillos en una mesa)."
+      },
+      {
+        id: 43,
+        topic: "Diagrama de Clases · Relaciones",
+        q: "¿Qué es la composición, cómo se representa y en qué se diferencia de la agregación?",
+        options: [
+          "Una relación 'todo-parte' más fuerte con rombo relleno: las partes no tienen sentido sin el todo, no se comparten entre varios elementos y suelen compartir ciclo de vida",
+          "Una línea punteada sin rombo donde las partes son independientes",
+          "Una relación de herencia con triángulo blanco",
+          "No existe diferencia con la agregación"
+        ],
+        answer: 0,
+        explanation: "La composición (rombo negro relleno) implica acoplamiento más estricto y contención: si el contenedor desaparece, los elementos dependientes desaparecen con él."
+      },
+      {
+        id: 44,
+        topic: "Diagrama de Clases · Relaciones",
+        q: "¿Qué es la generalización (herencia) y qué tipo de relación expresa?",
+        options: [
+          "Una relación 'es un' donde una clase hija (subclase) recibe atributos y métodos de una clase padre (superclase) y añade los suyos propios",
+          "Una relación donde una clase contiene una lista de facturas sin herencia",
+          "Una decisión con guardia booleana",
+          "Un flujo de datos en un modelo de contexto"
+        ],
+        answer: 0,
+        explanation: "La generalización permite que las subclases hereden atributos y métodos de una superclase (relación 'es un') y agreguen sus propias operaciones."
+      },
+      {
+        id: 45,
+        topic: "Diagrama de Clases · Ejemplos",
+        q: "En el ejemplo de herencia del documento (Animal con +respirar(), y Pez, Perro y Gato), ¿qué ocurre con las operaciones?",
+        options: [
+          "Pez, Perro y Gato heredan +respirar() de Animal, pero solo Pez tiene +nadar(), solo Perro +ladrar() y solo Gato +maullar()",
+          "Todas las clases tienen +nadar(), +ladrar() y +maullar() por herencia",
+          "Animal no tiene ninguna operación y hereda de Gato",
+          "Pez hereda +maullar() de Gato"
+        ],
+        answer: 0,
+        explanation: "Las subclases comparten lo heredado (+respirar()) y especializan su comportamiento con métodos propios (+nadar(), +ladrar(), +maullar())."
+      },
+      {
+        id: 46,
+        topic: "Diagrama de Clases · Ejemplos",
+        q: "En el ejemplo de pedidos en línea del documento, ¿qué clases heredan de Pedido y qué elementos aparecen en <<enumeration>> Estado Pedido?",
+        options: [
+          "Pedido Simple y Pedido Compuesto heredan de Pedido; Estado Pedido enumera pendiente, pagado, servido, confirmado y rechazado",
+          "Cliente y Producto heredan de Estado Pedido",
+          "Estado Pedido es un actor externo con multiplicidad 0..*",
+          "No existen enumeraciones en el diagrama de pedidos"
+        ],
+        answer: 0,
+        explanation: "En el diagrama de pedidos en línea se observan especializaciones de Pedido (Pedido Simple y Pedido Compuesto) y la enumeración Estado Pedido con sus estados."
+      },
+      {
+        id: 47,
+        topic: "Diagrama de Clases · Ejemplos",
+        q: "En el ejemplo de publicaciones (post) en redes sociales del documento, ¿qué clases participan?",
+        options: [
+          "Usuario, Post, Respuesta y Comentario",
+          "Factura, DatosCliente y DatosProveedor",
+          "Animal, Pez, Perro y Gato",
+          "Mesa y Tabla de madera"
+        ],
+        answer: 0,
+        explanation: "El ejemplo 2 del documento modela publicaciones en redes sociales mediante las clases Usuario, Post, Respuesta y Comentario y sus relaciones."
+      },
+      {
+        id: 48,
+        topic: "Diagrama de Clases · Ejemplos",
+        q: "En el ejemplo de factura del documento, ¿qué clases se relacionan con Factura y qué subclase aparece derivada de DatosCliente?",
+        options: [
+          "Se relacionan DatosCliente y DatosProveedor con Factura, y ClienteMoroso hereda de DatosCliente",
+          "Se relacionan Usuario y Post, y Respuesta hereda de Comentario",
+          "Se relacionan Mesa y Vuelo",
+          "Solo existe la clase Factura sin relaciones"
+        ],
+        answer: 0,
+        explanation: "El ejemplo 1 muestra Factura vinculada a DatosCliente y DatosProveedor, con ClienteMoroso como clase derivada de DatosCliente."
+      }
+    ];
+
+    const state = {
+      items: [...QUESTIONS],
+      answered: {},
+      singleIndex: 0
+    };
+
+    const topicFilter = document.getElementById("topicFilter");
+    const modeSelect = document.getElementById("modeSelect");
+    const quizContainer = document.getElementById("quizContainer");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const summaryBtn = document.getElementById("summaryBtn");
+    const summaryModal = document.getElementById("summaryModal");
+    const summaryMessage = document.getElementById("summaryMessage");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    function populateTopics() {
+      const counts = {};
+      QUESTIONS.forEach(item => {
+        counts[item.topic] = (counts[item.topic] || 0) + 1;
+      });
+      Object.keys(counts).forEach(topic => {
+        const opt = document.createElement("option");
+        opt.value = topic;
+        opt.textContent = `${topic} (${counts[topic]})`;
+        topicFilter.appendChild(opt);
+      });
+    }
+
+    function getFilteredItems() {
+      const selected = topicFilter.value;
+      if (selected === "ALL") return state.items;
+      return state.items.filter(item => item.topic === selected);
+    }
+
+    function updateStats() {
+      const total = QUESTIONS.length;
+      const entries = Object.values(state.answered);
+      const answeredCount = entries.length;
+      const correctCount = entries.filter(e => e.isCorrect).length;
+      const wrongCount = answeredCount - correctCount;
+      const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+
+      document.getElementById("statAnswered").textContent = `Respondidas: ${answeredCount} / ${total}`;
+      document.getElementById("statCorrect").textContent = `Aciertos: ${correctCount}`;
+      document.getElementById("statWrong").textContent = `Errores: ${wrongCount}`;
+      document.getElementById("statAccuracy").textContent = `Precisión: ${accuracy}%`;
+      document.getElementById("progressBar").style.width = `${(answeredCount / total) * 100}%`;
+    }
+
+    function renderQuestionCard(item, index, totalInView) {
+      const letters = ["A", "B", "C", "D"];
+      const userChoice = state.answered[item.id];
+      const hasAnswered = Boolean(userChoice);
+
+      const card = document.createElement("article");
+      card.className = "question-card";
+      if (hasAnswered) {
+        card.classList.add(userChoice.isCorrect ? "card-correct" : "card-wrong");
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "q-meta";
+      meta.innerHTML = `
+        <span class="q-num">Pregunta ${index + 1} de ${totalInView} · ID #${item.id}</span>
+        <span class="q-topic">${item.topic}</span>
+      `;
+
+      const qText = document.createElement("p");
+      qText.className = "q-text";
+      qText.textContent = item.q;
+
+      const optionsBox = document.createElement("div");
+      optionsBox.className = "options";
+
+      item.options.forEach((optText, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+
+        let badge = "";
+        if (hasAnswered) {
+          btn.disabled = true;
+          if (optIdx === item.answer) {
+            btn.classList.add("correct");
+            badge = `<span class="badge-status">✓ Correcta</span>`;
+          } else if (optIdx === userChoice.selected && !userChoice.isCorrect) {
+            btn.classList.add("wrong");
+            badge = `<span class="badge-status">✗ Tu elección</span>`;
+          } else {
+            btn.classList.add("dimmed");
+          }
+        }
+
+        btn.innerHTML = `
+          <span class="option-key">${letters[optIdx]}.</span>
+          <span class="option-label">${optText}</span>
+          ${badge}
+        `;
+
+        btn.addEventListener("click", () => {
+          if (state.answered[item.id]) return;
+          state.answered[item.id] = {
+            selected: optIdx,
+            isCorrect: optIdx === item.answer
+          };
+          updateStats();
+          render();
+        });
+
+        optionsBox.appendChild(btn);
+      });
+
+      const expBox = document.createElement("div");
+      expBox.className = "explanation";
+      if (hasAnswered) {
+        expBox.classList.add("show");
+        if (!userChoice.isCorrect) {
+          expBox.classList.add("wrong-exp");
+        }
+        const correctLetter = letters[item.answer];
+        expBox.innerHTML = `
+          <strong>${userChoice.isCorrect ? "¡Bien hecho! Respuesta correcta" : `Incorrecta · La correcta es la ${correctLetter}`}:</strong> ${item.explanation}
+        `;
+      }
+
+      card.appendChild(meta);
+      card.appendChild(qText);
+      card.appendChild(optionsBox);
+      card.appendChild(expBox);
+      return card;
+    }
+
+    function render() {
+      const filtered = getFilteredItems();
+      quizContainer.innerHTML = "";
+
+      if (filtered.length === 0) {
+        quizContainer.innerHTML = `<div class="question-card"><p>No hay preguntas disponibles para este filtro.</p></div>`;
+        return;
+      }
+
+      if (modeSelect.value === "single") {
+        if (state.singleIndex >= filtered.length) state.singleIndex = 0;
+        const current = filtered[state.singleIndex];
+        quizContainer.appendChild(renderQuestionCard(current, state.singleIndex, filtered.length));
+
+        const nav = document.createElement("div");
+        nav.className = "single-nav";
+
+        const prevBtn = document.createElement("button");
+        prevBtn.type = "button";
+        prevBtn.textContent = "← Anterior";
+        prevBtn.disabled = state.singleIndex === 0;
+        prevBtn.addEventListener("click", () => {
+          state.singleIndex--;
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        const counter = document.createElement("span");
+        counter.className = "single-counter";
+        counter.textContent = `Pregunta ${state.singleIndex + 1} / ${filtered.length}`;
+
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "primary";
+        nextBtn.textContent = "Siguiente →";
+        nextBtn.disabled = state.singleIndex >= filtered.length - 1;
+        nextBtn.addEventListener("click", () => {
+          state.singleIndex++;
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        nav.appendChild(prevBtn);
+        nav.appendChild(counter);
+        nav.appendChild(nextBtn);
+        quizContainer.appendChild(nav);
+      } else {
+        filtered.forEach((item, idx) => {
+          quizContainer.appendChild(renderQuestionCard(item, idx, filtered.length));
+        });
+      }
+    }
+
+    topicFilter.addEventListener("change", () => {
+      state.singleIndex = 0;
+      render();
+    });
+
+    modeSelect.addEventListener("change", () => {
+      state.singleIndex = 0;
+      render();
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      for (let i = state.items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.items[i], state.items[j]] = [state.items[j], state.items[i]];
+      }
+      state.singleIndex = 0;
+      render();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      state.answered = {};
+      state.singleIndex = 0;
+      updateStats();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    summaryBtn.addEventListener("click", () => {
+      const total = QUESTIONS.length;
+      const entries = Object.values(state.answered);
+      const answeredCount = entries.length;
+      const correctCount = entries.filter(e => e.isCorrect).length;
+      const wrongCount = answeredCount - correctCount;
+      const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+
+      document.getElementById("mAnswered").textContent = `${answeredCount} / ${total}`;
+      document.getElementById("mCorrect").textContent = String(correctCount);
+      document.getElementById("mWrong").textContent = String(wrongCount);
+      document.getElementById("mAccuracy").textContent = `${accuracy}%`;
+
+      if (answeredCount === 0) {
+        summaryMessage.textContent = "Aún no has respondido ninguna pregunta. Selecciona una opción para comenzar.";
+      } else if (accuracy >= 80) {
+        summaryMessage.textContent = "¡Excelente dominio de la Unidad 4! Vas muy bien encaminado para el examen.";
+      } else if (accuracy >= 60) {
+        summaryMessage.textContent = "Buen avance. Revisa las explicaciones de las preguntas falladas para afianzar conceptos.";
+      } else {
+        summaryMessage.textContent = "Sigue practicando: lee cada explicación al responder para reforzar los conceptos clave.";
+      }
+
+      summaryModal.classList.add("open");
+    });
+
+    closeModalBtn.addEventListener("click", () => {
+      summaryModal.classList.remove("open");
+    });
+
+    summaryModal.addEventListener("click", (e) => {
+      if (e.target === summaryModal) {
+        summaryModal.classList.remove("open");
+      }
+    });
+
+    populateTopics();
+    updateStats();
+    render();
+  </script>
+</body>
+</html>
